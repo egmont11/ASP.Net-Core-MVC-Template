@@ -1,15 +1,18 @@
 ﻿services:
   db:
     image: postgres:latest
-    container_name: template_db
+    container_name: example_db
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
-      POSTGRES_DB: templatedb
+      POSTGRES_DB: exampledb
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
+    profiles:
+      - db
+      - full
 
   templateweb:
     image: templateweb
@@ -17,14 +20,11 @@
       context: .
       dockerfile: TemplateWeb/Dockerfile
     environment:
-      - ConnectionStrings__DefaultConnection=Host=db;Database=templatedb;Username=user;Password=password
-    depends_on:
-      - db
+      - ConnectionStrings__DefaultConnection=${DB_CONNECTION:-Host=db;Database=exampledb;Username=user;Password=password}
+      # Port the app listens on inside the container (and is published on the host).
+      - ASPNETCORE_HTTP_PORTS=${APP_PORT:-8080}
     ports:
-      - "8080:8080"
+      - "${APP_PORT:-8080}:${APP_PORT:-8080}"
     profiles:
       - full
-
-volumes:
-  postgres_data:
-
+      - app
